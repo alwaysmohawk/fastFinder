@@ -60,8 +60,20 @@ end
 
 -- Vibration, for radios that have a motor. Not tied to "Sound: off", so the
 -- radio can be silent and still tell you something.
+local lastBuzz = 0
 local function buzz(ms)
-  if playHaptic then playHaptic(ms, 0) end
+  if playHaptic then
+    playHaptic(ms, 0)
+    lastBuzz = getTime()
+  end
+end
+
+-- A slow pulse that quickens with the signal: every 4 s when weak, every 1 s at
+-- full strength. Much slower than the clicks on purpose. The motor takes far
+-- longer than a click to spin up and stop, so pulses closer than about a second
+-- run together into one continuous buzz.
+local function pulse(now, s)
+  if now - lastBuzz >= floor(400 - s * 300) then buzz(30) end
 end
 
 local function findSource(now)
@@ -211,10 +223,10 @@ end
 
 -- ---------- sound ----------
 local function geiger(now, s)
+  pulse(now, s)
   if jingleI > 0 then return end   -- let the jingle play
   if now - lastBeep >= floor(120 - s * 110) then
     tone(floor(500 + s * 1500), 40)
-    buzz(20)
     lastBeep = now
   end
 end
@@ -385,9 +397,9 @@ local function drawSeek(now)
     elseif d >= -margin then
       lcd.drawFilledRectangle(0, 11, LCD_W, 16)
       centre(13, "FACING IT", MIDSIZE + INVERS, 8)
+      if now - lastBuzz >= 100 then buzz(80) end
       if now - lastBeep >= 12 then
         tone(1900, 110)
-        buzz(80)
         lastBeep = now
       end
     else

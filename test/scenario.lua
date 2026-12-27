@@ -200,7 +200,7 @@ local before = #sim.tones
 sim.press(E.EVT_VIRTUAL_ENTER)                       -- mark
 sim.step(200); sim.rssi = 0; sim.step(100); sim.rssi = 95; sim.step(100)
 check(#sim.tones == before, "sound off silences clicks, mark and link tones")
-check(#sim.haptics > 10, "vibration keeps going with sound off")
+check(#sim.haptics >= 3, "vibration keeps going with sound off")
 
 -- one strong stray sample after a long dropout must not become the peak
 sim.rssi = 0; sim.step(400)
@@ -248,6 +248,16 @@ hold(600, -24)
 check(highTones(t0) == 2, "it does not repeat while you stand there")
 hold(400, -45); hold(400, -24)
 check(highTones(t0) == 4, "it plays again after walking away and coming back")
+do
+  -- this section ran at every signal strength up to full scale
+  local minGap = math.huge
+  for i = 2, #sim.haptics do
+    -- the repeating pulse is 30 ms; longer ones are one-off events (mark, found)
+    local gap = sim.haptics[i].tick - sim.haptics[i - 1].tick
+    if sim.haptics[i].length == 30 and gap < minGap then minGap = gap end
+  end
+  check(#sim.haptics > 8 and minGap >= 90, "vibration pulses never come closer than about a second (" .. minGap .. " ticks)")
+end
 menu()
 sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_NEXT)
 check(drawn("Found tune: -25 dBm"), "menu shows the found strength")
