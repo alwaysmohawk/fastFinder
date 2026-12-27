@@ -149,7 +149,7 @@ local function trend10(now)
 end
 
 -- ---------- state ----------
-local mode = "main"   -- main | menu | sweep | seek | quit
+local mode = "main"   -- main | menu | sweep | seek | found | quit
 local startT, lastBeep, lastLogT = 0, 0, 0
 local swallow = false   -- the ENTER release that follows a long press is not a tap
 local menuSel = 1
@@ -182,21 +182,25 @@ local function foundNext()
   end
 end
 
+-- Reaching the set strength ends the search: the jingle plays, then the tool
+-- goes quiet on the found screen until the pilot exits. Not while in the menu,
+-- so stepping the setting past the current reading does not end the search.
+local foundT, foundAt = 0, 0
 local function foundTick(now)
   local at = FOUND_OPTS[foundIdx]
-  if at == 0 or not linked then
-    found = false
-  elseif not found and fast >= at then
+  if not found and at ~= 0 and linked and fast >= at and (mode == "main" or mode == "sweep" or mode == "seek") then
     found = true
+    foundT, foundAt = now - startT, fast
     jingleI, jingleT = 1, now
     buzz(400)
-  elseif found and fast < at - 6 then
-    found = false   -- walked away again; ready to announce the next time
   end
   if jingleI > 0 and now >= jingleT then
     if JINGLE[jingleI] > 0 then tone(JINGLE[jingleI], 80) end
     jingleI, jingleT = jingleI + 1, now + 9
-    if jingleI > #JINGLE then jingleI = 0 end
+    if jingleI > #JINGLE then
+      jingleI = 0
+      if mode ~= "quit" then mode = "found" end
+    end
   end
 end
 
@@ -310,7 +314,7 @@ local function drawMain(now)
 
   local d = trend10(now)
   if found then
-    lcd.drawText(2, 40, "FOUND: you are on it", INVERS)
+    lcd.drawText(2, 40, "FOUND", INVERS)
   elseif d == nil then
     lcd.drawText(2, 40, "10s: wait", 0)
   else
@@ -431,6 +435,22 @@ local function drawSeek(now)
   footer(now, "ENT mark here   RTN back")
 end
 
+-- The search is over: no clicks, no vibration.
+local function drawFound(now)
+  header("FASTFINDER")
+  centre(12, "FOUND", DBLSIZE, 11)
+  centre(31, round(foundAt) .. " dBm after " .. mmss(foundT), 0, 6)
+  if vtx.isDown() then
+    centre(42, "VTX restores on exit", SMLSIZE, 5)
+  elseif linked then
+    centre(42, "now " .. round(fast) .. " dBm", SMLSIZE, 5)
+  else
+    centre(42, "link lost", SMLSIZE, 5)
+  end
+  lcd.drawFilledRectangle(0, 54, LCD_W, 10)
+  centre(56, "Press ENT to exit", SMLSIZE + INVERS, 5)
+end
+
 local function drawQuit(now)
   header("FASTFINDER")
   if vtx.state == "busy" then
@@ -504,6 +524,11 @@ local function run(event)
     end
     drawQuit(now)
     return 0
+  end
+
+  if mode == "found" then
+    if not (enter or exit) then drawFound(now); return 0 end
+    mode, exit = "main", true   -- leave through the normal quit path
   end
 
   if mode == "menu" then

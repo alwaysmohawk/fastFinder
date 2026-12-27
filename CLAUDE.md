@@ -35,6 +35,6 @@ If a screen changed, copy the new PNGs from `test/out/` to `docs/img/`
 
 ## Status
 
-v0.2 (27 Dec 2026). Alexander confirmed on the Pocket with Zippy (analog SmartAudio VTX):
-search screen, sweep, VTX turn-down. Simulation only so far: found tune, vibration, SD log.
+v0.3 (27 Dec 2026). Alexander confirmed on the Pocket with Zippy (analog SmartAudio VTX):
+search screen, sweep, VTX turn-down. Vibration spacing confirmed on the Pocket (v0.2.1). Simulation only so far: found tune and found screen (v0.3), continuous vibration at -30 dBm, SD log.
 Tree (Walksnail) untested; should report "No VTX control on quad".

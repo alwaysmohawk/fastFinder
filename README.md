@@ -15,10 +15,10 @@ Written for the RadioMaster Pocket (128 x 64 black-and-white screen). One Lua fi
 **Project page:** [fastfinder.fastaf.ca](https://fastfinder.fastaf.ca)
 
 > [!NOTE]
-> **Status: v0.2, confirmed on real hardware.** The search screen, the sweep and the VTX turn-down have been used
-> on a RadioMaster Pocket with a 2.5" quad (ExpressLRS, Betaflight, analog SmartAudio VTX). The found tune and
-> vibration are new in v0.2 and, like the SD card log, have only been tested in simulation so far.
-> Please [open an issue](../../issues) with what you find.
+> **Status: v0.3, confirmed on real hardware.** The search screen, the sweep, the VTX turn-down and the vibration
+> pulse have been used on a RadioMaster Pocket with a 2.5" quad (ExpressLRS, Betaflight, analog SmartAudio VTX).
+> The found screen and continuous vibration at -30 dBm are new in v0.3 and, like the SD card log, have only been
+> tested in simulation so far.
 
 ## Highlights
 
@@ -29,7 +29,7 @@ Written for the RadioMaster Pocket (128 x 64 black-and-white screen). One Lua fi
 - **Last heard.** When the link drops, the last reading, its age and the best reading stay on screen.
 - **VTX down while you search.** Pit mode, or lowest power if the VTX will not pit, through Betaflight. Restored when you quit.
 - **SD card log.** One CSV line a second: time, signal, link quality, quad battery, mark and VTX state.
-- **Found tune.** A short jingle the first time the signal reaches a set strength (default -25 dBm), adjustable in the menu and remembered.
+- **Found tune.** A short jingle when the signal reaches a set strength (default -25 dBm), after which the tool goes quiet and waits for ENT to exit. Adjustable in the menu and remembered.
 - **Vibration.** A slow pulse that quickens with the signal (every 4 s when weak, about twice a second when strong) and becomes continuous at -30 dBm and stronger, plus a buzz on mark, FACING IT and the found tune, on radios with a motor. Independent of *Sound: off*.
 - **Quad battery and search timer** on the search screen.
 
@@ -72,9 +72,10 @@ attempt at restoring the VTX and no chance to confirm it.
 
 Menu: *Sweep for direction*, *VTX: turn down / restore*, *Sound: on / off*, *Found tune*, *Log to SD: on / off*, *Clear peak and mark*.
 
-*Found tune* sets the signal strength at which fastFinder plays its jingle and shows FOUND. Press ENT on it to step
-through -20, -25, -30, -35, -40, -50 dBm and off. It plays once, and again only after the signal has dropped 6 dB
-below the setting. The choice is kept in `SCRIPTS/TOOLS/fastFinder.cfg`. A small quad with a weak receiver antenna
+*Found tune* sets the signal strength at which fastFinder plays its jingle and ends the search. Press ENT on it to step
+through -20, -25, -30, -35, -40, -50 dBm and off. After the jingle the tool goes quiet (no clicks, no vibration) and
+shows FOUND with *Press ENT to exit*; exiting restores the VTX if it was turned down. Start the tool again to search
+again. With the setting off, the search never ends by itself. The choice is kept in `SCRIPTS/TOOLS/fastFinder.cfg`. A small quad with a weak receiver antenna
 may need a lower setting such as -40.
 
 ### A search, step by step
@@ -83,7 +84,7 @@ may need a lower setting such as -40.
 2. **Turn the VTX down** from the menu if the quad has an analog VTX. A VTX with no airflow gets hot.
 3. **Sweep.** Hold the radio against your chest and turn one slow full circle, about 20 seconds. Press ENT. Turn back until the screen reads FACING IT. That is the direction to walk. If the screen says there is no clear direction, move ten metres and sweep again. Once you have walked closer the screen reads CLOSER NOW, because the sweep is out of date: sweep again from there.
 4. **Mark, walk, compare.** Press ENT to mark, walk 20 to 30 steps, and read the change. Positive means closer. If it goes negative, go back to the mark and try another heading.
-5. **Repeat** the sweep whenever you are unsure. Close in, the reading climbs quickly and the clicks run together. When it reaches the found-tune strength, the jingle plays: look down.
+5. **Repeat** the sweep whenever you are unsure. Close in, the reading climbs quickly and the clicks run together. When it reaches the found-tune strength, the jingle plays and the tool goes quiet: look down, then press ENT to exit.
 
 The bar has two ticks: the one above is the peak so far, the one below is your mark.
 

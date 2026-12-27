@@ -242,12 +242,47 @@ local t0 = #sim.tones
 hold(300, -30)
 check(highTones(t0) == 0 and not drawn("FOUND"), "no jingle below the set strength")
 hold(400, -24)
-check(highTones(t0) == 2 and drawn("FOUND: you are on it"), "jingle plays once at -25 dBm and the screen says so")
+check(highTones(t0) == 2 and drawn("FOUND") and drawn("Press ENT to exit"), "jingle plays at -25 dBm, then the found screen")
 shot("found")
-hold(600, -24)
-check(highTones(t0) == 2, "it does not repeat while you stand there")
-hold(400, -45); hold(400, -24)
-check(highTones(t0) == 4, "it plays again after walking away and coming back")
+local tn, hn = #sim.tones, #sim.haptics
+hold(1500, -20)
+check(#sim.tones == tn and #sim.haptics == hn, "found screen: no more beeps or vibration")
+hold(400, -60); hold(400, -20)
+check(#sim.tones == tn and drawn("Press ENT to exit"), "it stays put and silent whatever the signal does")
+sim.press(E.EVT_VIRTUAL_NEXT)
+check(not sim.exited and drawn("Press ENT to exit"), "other keys do nothing")
+sim.press(E.EVT_VIRTUAL_ENTER)
+check(sim.exited, "ENT exits")
+
+-- found with the VTX turned down: exiting restores it first
+sim.reset(); optional()
+sim.fc.present = true
+sim.rssi = 95
+sim.set { TRSS = -60, RQly = 95 }
+sim.load(TOOL); sim.init()
+sim.step(300)
+menu(); sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_ENTER)
+hold(600, -60)
+check(sim.fc.pitStatus() == 1, "VTX is down before the find")
+hold(500, -20)
+check(drawn("FOUND") and drawn("VTX restores on exit"), "found screen says the VTX will be restored")
+sim.press(E.EVT_VIRTUAL_ENTER)
+sim.step(600)
+check(sim.exited and sim.fc.pitStatus() == 0, "ENT restores the VTX, then exits")
+
+-- found tune off: the search never ends by itself; vibration runs to full
+sim.reset(); optional()
+sim.rssi = 95
+sim.set { TRSS = -60, RQly = 95 }
+sim.load(TOOL); sim.init()
+sim.step(300)
+menu()
+sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_NEXT)
+for i = 1, 5 do sim.press(E.EVT_VIRTUAL_ENTER) end
+check(drawn("Found tune: off"), "found tune can be turned off")
+sim.press(E.EVT_VIRTUAL_EXIT)
+hold(600, -15)
+check(not drawn("FOUND") and not sim.exited, "with it off there is no found screen")
 do
   -- vibration: sparse pulses below -30 dBm, continuous from -30 up
   local function gaps(ticks, dbm)
@@ -276,7 +311,9 @@ do
 end
 menu()
 sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_NEXT)
-check(drawn("Found tune: -25 dBm"), "menu shows the found strength")
+check(drawn("Found tune: off"), "off is remembered while the tool runs")
+sim.press(E.EVT_VIRTUAL_ENTER); sim.press(E.EVT_VIRTUAL_ENTER)   -- off, -20, -25
+check(drawn("Found tune: -25 dBm") and not drawn("Press ENT to exit"), "stepping it in the menu does not end the search")
 sim.press(E.EVT_VIRTUAL_ENTER)
 check(drawn("Found tune: -30 dBm"), "ENT steps it")
 shot("menu")
