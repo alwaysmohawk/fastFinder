@@ -566,6 +566,8 @@ local function makeEnv()
     e.crossfireTelemetryPop = function() return sim.fc.pop() end
   end
 
+  -- extra globals a scenario provides, e.g. sim.extra = { model = {...} }
+  for name, value in pairs(sim.extra or {}) do e[name] = value end
   for name in pairs(sim.absent) do e[name] = nil end
   local function mayBeNil(key)
     return sim.optional[key] or sim.absent[key]
