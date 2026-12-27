@@ -19,6 +19,7 @@ Written for the RadioMaster Pocket (128 x 64 black-and-white screen). One Lua fi
 > pulse have been used on a RadioMaster Pocket with a 2.5" quad (ExpressLRS, Betaflight, analog SmartAudio VTX).
 > The found screen and continuous vibration at -30 dBm are new in v0.3 and, like the SD card log, have only been
 > tested in simulation so far.
+> Please [open an issue](../../issues) with what you find.
 
 ## Highlights
 
