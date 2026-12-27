@@ -15,9 +15,10 @@ Written for the RadioMaster Pocket (128 x 64 black-and-white screen). One Lua fi
 **Project page:** [fastfinder.fastaf.ca](https://fastfinder.fastaf.ca)
 
 > [!NOTE]
-> **Status: v0.1, tested in simulation only.** The script passes its test suite against a simulated radio and a
-> simulated Betaflight flight controller. It has not yet been run on a real radio or used in a real search.
-> Expect rough edges, and please [open an issue](../../issues) with what you find.
+> **Status: v0.2, confirmed on real hardware.** The search screen, the sweep and the VTX turn-down have been used
+> on a RadioMaster Pocket with a 2.5" quad (ExpressLRS, Betaflight, analog SmartAudio VTX). The found tune and
+> vibration are new in v0.2 and, like the SD card log, have only been tested in simulation so far.
+> Please [open an issue](../../issues) with what you find.
 
 ## Highlights
 
@@ -28,6 +29,8 @@ Written for the RadioMaster Pocket (128 x 64 black-and-white screen). One Lua fi
 - **Last heard.** When the link drops, the last reading, its age and the best reading stay on screen.
 - **VTX down while you search.** Pit mode, or lowest power if the VTX will not pit, through Betaflight. Restored when you quit.
 - **SD card log.** One CSV line a second: time, signal, link quality, quad battery, mark and VTX state.
+- **Found tune.** A short jingle the first time the signal reaches a set strength (default -25 dBm), adjustable in the menu and remembered.
+- **Vibration.** Pulses with the clicks, on mark, on FACING IT and on the found tune, on radios with a motor. Independent of *Sound: off*.
 - **Quad battery and search timer** on the search screen.
 
 ## Screens
@@ -67,7 +70,12 @@ Screenshots come from the test harness in [`test/`](test/), which draws with fon
 Tap RTN to quit; do not hold it. A held RTN makes EdgeTX close the tool at once, which leaves fastFinder a single
 attempt at restoring the VTX and no chance to confirm it.
 
-Menu: *Sweep for direction*, *VTX: turn down / restore*, *Sound: on / off*, *Log to SD: on / off*, *Clear peak and mark*.
+Menu: *Sweep for direction*, *VTX: turn down / restore*, *Sound: on / off*, *Found tune*, *Log to SD: on / off*, *Clear peak and mark*.
+
+*Found tune* sets the signal strength at which fastFinder plays its jingle and shows FOUND. Press ENT on it to step
+through -20, -25, -30, -35, -40, -50 dBm and off. It plays once, and again only after the signal has dropped 6 dB
+below the setting. The choice is kept in `SCRIPTS/TOOLS/fastFinder.cfg`. A small quad with a weak receiver antenna
+may need a lower setting such as -40.
 
 ### A search, step by step
 
@@ -75,7 +83,7 @@ Menu: *Sweep for direction*, *VTX: turn down / restore*, *Sound: on / off*, *Log
 2. **Turn the VTX down** from the menu if the quad has an analog VTX. A VTX with no airflow gets hot.
 3. **Sweep.** Hold the radio against your chest and turn one slow full circle, about 20 seconds. Press ENT. Turn back until the screen reads FACING IT. That is the direction to walk. If the screen says there is no clear direction, move ten metres and sweep again. Once you have walked closer the screen reads CLOSER NOW, because the sweep is out of date: sweep again from there.
 4. **Mark, walk, compare.** Press ENT to mark, walk 20 to 30 steps, and read the change. Positive means closer. If it goes negative, go back to the mark and try another heading.
-5. **Repeat** the sweep whenever you are unsure. Close in, the reading climbs quickly and the clicks run together.
+5. **Repeat** the sweep whenever you are unsure. Close in, the reading climbs quickly and the clicks run together. When it reaches the found-tune strength, the jingle plays: look down.
 
 The bar has two ticks: the one above is the peak so far, the one below is your mark.
 
@@ -147,7 +155,8 @@ and the simulator rejects them.
 
 ## Known gaps
 
-- Not yet run on a real radio or quad (see Status). Timing of pit mode on real SmartAudio hardware is the part most likely to need adjusting.
+- Tested on one radio and one quad (see Status). Other radios, receivers and VTXs are unconfirmed.
+- Vibration needs a radio with a motor. On a radio without one nothing happens.
 - Black-and-white 128 x 64 only. No colour-screen layout.
 - The sweep needs you to turn at a steady pace; it has no compass and cannot tell you a bearing in degrees.
 - No GPS support. If your quad has GPS, its last position is a better starting point than any signal reading.

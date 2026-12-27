@@ -58,6 +58,12 @@ local function tone(freq, ms)
   if not muted then playTone(freq, ms, 0, PLAY_NOW) end
 end
 
+-- Vibration, for radios that have a motor. Not tied to "Sound: off", so the
+-- radio can be silent and still tell you something.
+local function buzz(ms)
+  if playHaptic then playHaptic(ms, 0) end
+end
+
 local function findSource(now)
   if src or now - srcCheckT < 200 then return end
   srcCheckT = now
@@ -82,7 +88,7 @@ local function updateSignal(now)
   sigT = now
   local raw = readRaw()
   if raw == nil then
-    if linked then tone(300, 150) end
+    if linked then tone(300, 150); buzz(250) end
     linked = false
     return
   end
@@ -132,6 +138,50 @@ local menuSel = 1
 -- not every EdgeTX build names this event; nil just disables the handler
 local EXIT_LONG = EVT_VIRTUAL_EXIT_LONG or EVT_EXIT_LONG
 
+-- "found it": a jingle the first time the signal reaches a set strength.
+-- The strength is picked in the menu and kept in a small file on the SD card.
+local FOUND_OPTS = { -20, -25, -30, -35, -40, -50, 0 }   -- dBm; 0 = off
+local FOUND_CFG = "/SCRIPTS/TOOLS/fastFinder.cfg"
+local foundIdx, found = 2, false
+local JINGLE = { 660, 880, 1100, 1320, 0, 880, 1100, 1320, 1760, 1760 }   -- Hz, 0 = rest
+local jingleI, jingleT = 0, 0
+
+local function foundLoad()
+  local f = io and io.open and io.open(FOUND_CFG, "r")
+  if not f then return end
+  local n = tonumber(io.read(f, 1))
+  io.close(f)
+  if n and FOUND_OPTS[n] then foundIdx = n end
+end
+
+local function foundNext()
+  foundIdx = foundIdx % #FOUND_OPTS + 1
+  found = false
+  local f = io and io.open and io.open(FOUND_CFG, "w")
+  if f then
+    io.write(f, "" .. foundIdx)
+    io.close(f)
+  end
+end
+
+local function foundTick(now)
+  local at = FOUND_OPTS[foundIdx]
+  if at == 0 or not linked then
+    found = false
+  elseif not found and fast >= at then
+    found = true
+    jingleI, jingleT = 1, now
+    buzz(400)
+  elseif found and fast < at - 6 then
+    found = false   -- walked away again; ready to announce the next time
+  end
+  if jingleI > 0 and now >= jingleT then
+    if JINGLE[jingleI] > 0 then tone(JINGLE[jingleI], 80) end
+    jingleI, jingleT = jingleI + 1, now + 9
+    if jingleI > #JINGLE then jingleI = 0 end
+  end
+end
+
 -- sweep: readings taken while the pilot turns a full circle
 local sw = { v = {}, n = 0, per = 15, t = 0, max = nil, min = nil }
 local SW_CAP = 120
@@ -161,8 +211,10 @@ end
 
 -- ---------- sound ----------
 local function geiger(now, s)
+  if jingleI > 0 then return end   -- let the jingle play
   if now - lastBeep >= floor(120 - s * 110) then
     tone(floor(500 + s * 1500), 40)
+    buzz(20)
     lastBeep = now
   end
 end
@@ -240,7 +292,9 @@ local function drawMain(now)
   end
 
   local d = trend10(now)
-  if d == nil then
+  if found then
+    lcd.drawText(2, 40, "FOUND: you are on it", INVERS)
+  elseif d == nil then
     lcd.drawText(2, 40, "10s: wait", 0)
   else
     local w = "steady"
@@ -267,6 +321,11 @@ local function menuLabel(i)
   end
   if i == 3 then return muted and "Sound: off" or "Sound: on" end
   if i == 4 then
+    local at = FOUND_OPTS[foundIdx]
+    if at == 0 then return "Found tune: off" end
+    return "Found tune: " .. at .. " dBm"
+  end
+  if i == 5 then
     if log.err then return "Log to SD: failed" end
     return log.on and "Log to SD: on" or "Log to SD: off"
   end
@@ -275,10 +334,10 @@ end
 
 local function drawMenu(now)
   header("FASTFINDER MENU")
-  for i = 1, 5 do
-    lcd.drawText(4, 2 + i * 9, menuLabel(i), (i == menuSel) and INVERS or 0)
+  -- six rows fill the screen; the keys are the usual ones, so no hint line
+  for i = 1, 6 do
+    lcd.drawText(4, 3 + i * 8, menuLabel(i), (i == menuSel) and INVERS or 0)
   end
-  footer(now, "ENT select   RTN back")
 end
 
 local function drawChart()
@@ -328,6 +387,7 @@ local function drawSeek(now)
       centre(13, "FACING IT", MIDSIZE + INVERS, 8)
       if now - lastBeep >= 12 then
         tone(1900, 110)
+        buzz(80)
         lastBeep = now
       end
     else
@@ -367,6 +427,7 @@ end
 local function init()
   local now = getTime()
   startT, sigT, lastT, lastLogT = now, now, now, now
+  foundLoad()
 end
 
 local function menuPick(now)
@@ -374,6 +435,9 @@ local function menuPick(now)
   if menuSel == 2 then vtx.toggle()
   elseif menuSel == 3 then muted = not muted
   elseif menuSel == 4 then
+    foundNext()
+    return
+  elseif menuSel == 5 then
     if not log.err then log.on = not log.on end
     return
   else peak, mark = fast, nil end
@@ -384,6 +448,7 @@ local function run(event)
   local now = getTime()
   vtx.tick()
   updateSignal(now)
+  foundTick(now)
   if now - lastLogT >= 100 then
     lastLogT = now
     log.add(floor((now - startT) / 100), src or "", linked and fast or nil,
@@ -424,8 +489,8 @@ local function run(event)
   if mode == "menu" then
     if exit then mode = "main"
     elseif enter then menuPick(now)
-    elseif event == EVT_VIRTUAL_NEXT then menuSel = menuSel % 5 + 1
-    elseif event == EVT_VIRTUAL_PREV then menuSel = (menuSel + 3) % 5 + 1 end
+    elseif event == EVT_VIRTUAL_NEXT then menuSel = menuSel % 6 + 1
+    elseif event == EVT_VIRTUAL_PREV then menuSel = (menuSel + 4) % 6 + 1 end
     if mode == "menu" then drawMenu(now); return 0 end
     enter, exit = false, false
   end
@@ -467,6 +532,7 @@ local function run(event)
   if enter and linked then
     mark = slow
     tone(1000, 60)
+    buzz(60)
   end
   drawMain(now)
   return 0

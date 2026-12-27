@@ -16,7 +16,7 @@ Started 27 Dec 2026.
 
 After any change: `./build.sh && lua test/test_parts.lua && lua test/scenario.lua`.
 If a screen changed, copy the new PNGs from `test/out/` to `docs/img/`
-(main, mark, sweep, seek, facing, nolink, menu, vtx).
+(main, mark, sweep, seek, facing, nolink, menu, vtx, found).
 
 ## Rules
 
@@ -35,6 +35,6 @@ If a screen changed, copy the new PNGs from `test/out/` to `docs/img/`
 
 ## Status
 
-v0.1: passes simulation tests only. Not yet run on the Pocket or against a real quad
-(Zippy: analog SmartAudio VTX, the VTX-control test case; Tree: Walksnail, should report
-"No VTX control on quad").
+v0.2 (27 Dec 2026). Alexander confirmed on the Pocket with Zippy (analog SmartAudio VTX):
+search screen, sweep, VTX turn-down. Simulation only so far: found tune, vibration, SD log.
+Tree (Walksnail) untested; should report "No VTX control on quad".

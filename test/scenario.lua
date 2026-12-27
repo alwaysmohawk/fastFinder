@@ -200,6 +200,7 @@ local before = #sim.tones
 sim.press(E.EVT_VIRTUAL_ENTER)                       -- mark
 sim.step(200); sim.rssi = 0; sim.step(100); sim.rssi = 95; sim.step(100)
 check(#sim.tones == before, "sound off silences clicks, mark and link tones")
+check(#sim.haptics > 10, "vibration keeps going with sound off")
 
 -- one strong stray sample after a long dropout must not become the peak
 sim.rssi = 0; sim.step(400)
@@ -221,11 +222,53 @@ check(drawn("CLOSER NOW") and drawn("Sweep again from here.") and not drawn("FAC
 shot("closer")
 sim.press(E.EVT_VIRTUAL_EXIT)
 
+-- found-it jingle: plays once at the set strength, re-arms after walking away,
+-- and the strength is changed in the menu and remembered
+warnings()
+sim.reset(); optional()
+sim.rssi = 95
+sim.set { TRSS = -60, RQly = 95 }
+sim.load(TOOL); sim.init()
+sim.step(300)
+local function highTones(from)
+  local n = 0
+  for i = from + 1, #sim.tones do
+    local t = sim.tones[i]
+    if (t.freq or t[1]) == 1760 then n = n + 1 end
+  end
+  return n
+end
+local t0 = #sim.tones
+hold(300, -30)
+check(highTones(t0) == 0 and not drawn("FOUND"), "no jingle below the set strength")
+hold(400, -24)
+check(highTones(t0) == 2 and drawn("FOUND: you are on it"), "jingle plays once at -25 dBm and the screen says so")
+shot("found")
+hold(600, -24)
+check(highTones(t0) == 2, "it does not repeat while you stand there")
+hold(400, -45); hold(400, -24)
+check(highTones(t0) == 4, "it plays again after walking away and coming back")
+menu()
+sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_NEXT)
+check(drawn("Found tune: -25 dBm"), "menu shows the found strength")
+sim.press(E.EVT_VIRTUAL_ENTER)
+check(drawn("Found tune: -30 dBm"), "ENT steps it")
+shot("menu")
+sim.press(E.EVT_VIRTUAL_EXIT); sim.step(10, E.EVT_VIRTUAL_EXIT)
+sim.reset(); optional()
+sim.rssi = 95
+sim.set { TRSS = -60, RQly = 95 }
+sim.load(TOOL); sim.init()
+sim.step(250)
+menu()
+check(drawn("Found tune: -30 dBm"), "the found strength is remembered between runs")
+
 -- a radio without CRSF Lua access or killEvents must still run
 warnings()
 sim.reset()
 sim.fc.present = false
 sim.absent.killEvents = true
+sim.absent.playHaptic = true
 sim.rssi = 95
 sim.set { ["1RSS"] = -70, ["2RSS"] = -64, RQly = 95 }
 optional(); sim.load(TOOL); sim.init()

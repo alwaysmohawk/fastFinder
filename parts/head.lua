@@ -5,7 +5,7 @@ local toolName = "TNS|fastFinder|TNE"
 -- A fastAF Industries project (fastaf.ca). MIT licence.
 --
 -- ENT       mark this spot (the screen then shows the change since the mark)
--- hold ENT  menu: sweep for direction, VTX down/restore, sound, log
+-- hold ENT  menu: sweep for direction, VTX down/restore, sound, found tune, log
 -- RTN       back / quit
 --
 -- This file is built from parts/ by build.sh. Edit the parts, not this file.
