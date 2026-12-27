@@ -30,7 +30,7 @@ Written for the RadioMaster Pocket (128 x 64 black-and-white screen). One Lua fi
 - **VTX down while you search.** Pit mode, or lowest power if the VTX will not pit, through Betaflight. Restored when you quit.
 - **SD card log.** One CSV line a second: time, signal, link quality, quad battery, mark and VTX state.
 - **Found tune.** A short jingle the first time the signal reaches a set strength (default -25 dBm), adjustable in the menu and remembered.
-- **Vibration.** A slow pulse that quickens with the signal (every 4 s when weak, every second when strong), plus a buzz on mark, FACING IT and the found tune, on radios with a motor. Independent of *Sound: off*.
+- **Vibration.** A slow pulse that quickens with the signal (every 4 s when weak, about twice a second when strong) and becomes continuous at -30 dBm and stronger, plus a buzz on mark, FACING IT and the found tune, on radios with a motor. Independent of *Sound: off*.
 - **Quad battery and search timer** on the search screen.
 
 ## Screens

@@ -68,12 +68,18 @@ local function buzz(ms)
   end
 end
 
--- A slow pulse that quickens with the signal: every 4 s when weak, every 1 s at
--- full strength. Much slower than the clicks on purpose. The motor takes far
--- longer than a click to spin up and stop, so pulses closer than about a second
--- run together into one continuous buzz.
+-- Vibration by signal strength. s runs 0..1. Weak signal is a pulse every 4 s;
+-- it quickens slowly at first and faster near the top, to about 0.5 s. At full
+-- (s = 1) the motor runs without a break. The motor is slow to start and stop,
+-- so pulses much under half a second apart would already feel continuous;
+-- keeping them apart until s = 1 makes "full" an unmistakable change.
+local HAPTIC_FULL = -30   -- dBm: this strong or stronger is continuous vibration
 local function pulse(now, s)
-  if now - lastBuzz >= floor(400 - s * 300) then buzz(30) end
+  if s >= 1 then
+    if now - lastBuzz >= 10 then buzz(150) end
+  elseif now - lastBuzz >= floor(400 - 350 * s * s) then
+    buzz(30)
+  end
 end
 
 local function findSource(now)
@@ -223,7 +229,6 @@ end
 
 -- ---------- sound ----------
 local function geiger(now, s)
-  pulse(now, s)
   if jingleI > 0 then return end   -- let the jingle play
   if now - lastBeep >= floor(120 - s * 110) then
     tone(floor(500 + s * 1500), 40)
@@ -322,6 +327,7 @@ local function drawMain(now)
   footer(now, "ENT mark   hold ENT menu")
 
   geiger(now, clamp((fast - BAR_LO) / (BAR_HI - BAR_LO), 0, 1))
+  pulse(now, clamp((fast + 0.5 - BAR_LO) / (HAPTIC_FULL - BAR_LO), 0, 1))
 end
 
 local function menuLabel(i)
@@ -407,6 +413,8 @@ local function drawSeek(now)
       lcd.drawText(2, 11, big, DBLSIZE)
       lcd.drawText(5 + #big * 9, 19, "dB off best", SMLSIZE)
       geiger(now, clamp(1 + d / span, 0, 1))
+      -- stays a pulse here: FACING IT has its own buzz
+      pulse(now, clamp(1 + d / span, 0, 0.95))
     end
   end
   if moved then

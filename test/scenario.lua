@@ -249,14 +249,30 @@ check(highTones(t0) == 2, "it does not repeat while you stand there")
 hold(400, -45); hold(400, -24)
 check(highTones(t0) == 4, "it plays again after walking away and coming back")
 do
-  -- this section ran at every signal strength up to full scale
-  local minGap = math.huge
-  for i = 2, #sim.haptics do
-    -- the repeating pulse is 30 ms; longer ones are one-off events (mark, found)
-    local gap = sim.haptics[i].tick - sim.haptics[i - 1].tick
-    if sim.haptics[i].length == 30 and gap < minGap then minGap = gap end
+  -- vibration: sparse pulses below -30 dBm, continuous from -30 up
+  local function gaps(ticks, dbm)
+    hold(300, dbm)                 -- settle
+    local from = #sim.haptics
+    hold(ticks, dbm)
+    local lo, hi, n = math.huge, 0, 0
+    for i = from + 2, #sim.haptics do
+      local g = sim.haptics[i].tick - sim.haptics[i - 1].tick
+      if g < lo then lo = g end
+      if g > hi then hi = g end
+      n = n + 1
+    end
+    return lo, hi, n
   end
-  check(#sim.haptics > 8 and minGap >= 90, "vibration pulses never come closer than about a second (" .. minGap .. " ticks)")
+  local lo, hi = gaps(1200, -90)
+  check(lo >= 300, "weak signal: a pulse every 3 to 4 s (" .. lo .. " ticks)")
+  lo = gaps(900, -47)
+  check(lo >= 150, "at -47 dBm pulses are still well apart (" .. lo .. " ticks)")
+  lo = gaps(600, -33)
+  check(lo >= 50, "just short of -30 dBm they are still separate pulses (" .. lo .. " ticks)")
+  lo, hi = gaps(300, -30)
+  check(hi <= 15 and sim.haptics[#sim.haptics].length >= 100, "at -30 dBm the motor runs without a break (" .. hi .. " ticks)")
+  lo, hi = gaps(300, -20)
+  check(hi <= 15, "and stays on beyond it")
 end
 menu()
 sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_NEXT)
