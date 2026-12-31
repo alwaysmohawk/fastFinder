@@ -43,14 +43,7 @@ local function menu()
   sim.step(10)
 end
 
--- the script probes these; they may not exist on the radio
-local function optional()
-  sim.optional.EVT_VIRTUAL_EXIT_LONG = true
-  sim.optional.EVT_EXIT_LONG = true
-end
-
 sim.wipeSd()
-optional()
 sim.xor = true
 sim.rssi = 0
 sim.load(TOOL)
@@ -173,7 +166,7 @@ check(#sim.fc.errors == 0, "no MSP framing errors (" .. #sim.fc.errors .. ")")
 -- quit while the VTX is still being turned down, on a slow VTX: Betaflight
 -- ignores an early "pit off", so the script has to check and send it again
 warnings()
-sim.reset(); optional()
+sim.reset()
 sim.rssi = 95
 sim.set { TRSS = -70, RQly = 95 }
 sim.fc.pitMode, sim.fc.pitDelay = "delayed", 40
@@ -187,9 +180,24 @@ _, exited = sim.step(1200)
 check(exited, "quit during turn-down finishes")
 check(sim.fc.pitStatus() == 0, "and the VTX really is out of pit mode afterwards")
 
+-- holding RTN: EdgeTX closes the tool after this one call, so the restore has
+-- to go out within it
+warnings()
+sim.reset()
+sim.rssi = 95
+sim.set { TRSS = -70, RQly = 95 }
+sim.load(TOOL); sim.init()
+sim.step(250)
+menu()
+sim.press(E.EVT_VIRTUAL_NEXT); sim.press(E.EVT_VIRTUAL_ENTER)
+sim.step(400)
+check(sim.fc.pitStatus() == 1, "VTX is down before RTN is held")
+sim.press(E.HELD_RTN)
+check(sim.exited and sim.fc.pitStatus() == 0, "a held RTN restores the VTX before the tool closes")
+
 -- muted means silent
 warnings()
-sim.reset(); optional()
+sim.reset()
 sim.rssi = 95
 sim.set { TRSS = -70, RQly = 95 }
 sim.load(TOOL); sim.init()
@@ -225,7 +233,7 @@ sim.press(E.EVT_VIRTUAL_EXIT)
 -- found-it jingle: plays once at the set strength, re-arms after walking away,
 -- and the strength is changed in the menu and remembered
 warnings()
-sim.reset(); optional()
+sim.reset()
 sim.rssi = 95
 sim.set { TRSS = -60, RQly = 95 }
 sim.load(TOOL); sim.init()
@@ -255,7 +263,7 @@ sim.press(E.EVT_VIRTUAL_ENTER)
 check(sim.exited, "ENT exits")
 
 -- found with the VTX turned down: exiting restores it first
-sim.reset(); optional()
+sim.reset()
 sim.fc.present = true
 sim.rssi = 95
 sim.set { TRSS = -60, RQly = 95 }
@@ -271,7 +279,7 @@ sim.step(600)
 check(sim.exited and sim.fc.pitStatus() == 0, "ENT restores the VTX, then exits")
 
 -- found tune off: the search never ends by itself; vibration runs to full
-sim.reset(); optional()
+sim.reset()
 sim.rssi = 95
 sim.set { TRSS = -60, RQly = 95 }
 sim.load(TOOL); sim.init()
@@ -318,7 +326,7 @@ sim.press(E.EVT_VIRTUAL_ENTER)
 check(drawn("Found tune: -30 dBm"), "ENT steps it")
 shot("menu")
 sim.press(E.EVT_VIRTUAL_EXIT); sim.step(10, E.EVT_VIRTUAL_EXIT)
-sim.reset(); optional()
+sim.reset()
 sim.rssi = 95
 sim.set { TRSS = -60, RQly = 95 }
 sim.load(TOOL); sim.init()
@@ -334,7 +342,7 @@ sim.absent.killEvents = true
 sim.absent.playHaptic = true
 sim.rssi = 95
 sim.set { ["1RSS"] = -70, ["2RSS"] = -64, RQly = 95 }
-optional(); sim.load(TOOL); sim.init()
+sim.load(TOOL); sim.init()
 sim.step(300)
 check(drawn("-64") and drawn("1RSS LQ95"), "falls back to the stronger of 1RSS/2RSS")
 menu()
@@ -351,7 +359,7 @@ sim.reset()
 sim.sdFail = true
 sim.rssi = 95
 sim.set { TRSS = -70, RQly = 95 }
-optional(); sim.load(TOOL); sim.init()
+sim.load(TOOL); sim.init()
 sim.step(800)
 menu()
 check(drawn("Log to SD: failed"), "a failed SD write is shown in the menu")

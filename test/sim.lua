@@ -28,8 +28,9 @@ local FLAGS = {
 }
 
 local EVENTS = {
-  EVT_VIRTUAL_ENTER = 0x101, EVT_VIRTUAL_ENTER_LONG = 0x102,
-  EVT_VIRTUAL_EXIT = 0x103,
+  -- as on the radio: key number (EXIT 1, ENTER 2) + 0x20 for released, 0x80 for held
+  EVT_VIRTUAL_ENTER = 0x22, EVT_VIRTUAL_ENTER_LONG = 0x82,
+  EVT_VIRTUAL_EXIT = 0x21,
   EVT_VIRTUAL_NEXT = 0x104, EVT_VIRTUAL_INC = 0x104,   -- same wheel
   EVT_VIRTUAL_PREV = 0x105, EVT_VIRTUAL_DEC = 0x105,
   EVT_VIRTUAL_NEXT_PAGE = 0x106, EVT_VIRTUAL_PREV_PAGE = 0x107,
@@ -37,6 +38,7 @@ local EVENTS = {
 }
 sim.flags, sim.events = FLAGS, EVENTS
 for k, v in pairs(EVENTS) do sim[k] = v end
+sim.HELD_RTN = 0x81         -- the radio sends this but has no name for it in Lua
 
 local function has(flags, name) return flags & FLAGS[name] ~= 0 end
 
