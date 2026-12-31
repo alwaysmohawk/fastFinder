@@ -414,8 +414,9 @@ local mode = "main"   -- main | menu | sweep | seek | found | quit
 local startT, lastBeep, lastLogT = 0, 0, 0
 local swallow = false   -- the ENTER release that follows a long press is not a tap
 local menuSel = 1
--- not every EdgeTX build names this event; nil just disables the handler
-local EXIT_LONG = EVT_VIRTUAL_EXIT_LONG or EVT_EXIT_LONG
+-- EdgeTX sends this event but has no Lua name for it. An event is a key number plus
+-- a flag for how it was pressed, so take the "long" flag from ENTER.
+local EXIT_LONG = EVT_VIRTUAL_ENTER_LONG - EVT_VIRTUAL_ENTER + EVT_VIRTUAL_EXIT
 
 -- "found it": a jingle the first time the signal reaches a set strength.
 -- The strength is picked in the menu and kept in a small file on the SD card.
@@ -758,7 +759,7 @@ local function run(event)
 
   -- Holding RTN makes EdgeTX close the tool after this call, whatever it returns.
   -- Best effort: get one restore frame out and save the log.
-  if EXIT_LONG and event == EXIT_LONG then
+  if event == EXIT_LONG then
     if vtx.isDown() or vtx.state == "busy" then
       vtx.restore(true)
       vtx.tick()
